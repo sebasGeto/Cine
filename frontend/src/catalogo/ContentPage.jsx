@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { SOURCE_KINDS, TYPES, ageLabel, durationLabel, hue } from './format.js'
 import MyListButton from '../reproduccion/MyListButton.jsx'
 import EpisodeTabs from '../reproduccion/EpisodeTabs.jsx'
-import { playPath } from '../reproduccion/time.js'
+import { backLabel, playPath } from '../reproduccion/time.js'
 
 // RF-22 y RF-23: detalle de un contenido; si es serie, sus temporadas y episodios.
 export default function ContentPage() {
@@ -39,22 +39,24 @@ function Detail({ id, profileId }) {
     return () => { active = false }
   }, [id, profileId])
 
-  // Vuelve a la búsqueda con sus filtros; si se entró directo por el enlace no hay adónde volver
-  const back = () => (location.key === 'default' ? navigate('/catalogo') : navigate(-1))
+  // Vuelve a la página de origen (la búsqueda con sus filtros, Mi lista o el historial)
+  const backTo = location.state?.from ?? '/catalogo'
+  const back = () => navigate(backTo)
+  const state = { from: backTo }
   const firstEpisode = seasons.flatMap((s) => s.episodes)[0]
 
   return (
     <main>
       {error && (
         <>
-          <p><button type="button" onClick={back}>← Catálogo</button></p>
+          <p><button type="button" onClick={back}>← {backLabel(backTo)}</button></p>
           <p className="cat-error" role="alert">{error}</p>
         </>
       )}
       {content && (
         <>
           <section className="cat-hero-detail" style={{ '--h': hue(content.title) }}>
-            <p><button type="button" className="cat-ghost" onClick={back}>← Catálogo</button></p>
+            <p><button type="button" className="cat-ghost" onClick={back}>← {backLabel(backTo)}</button></p>
             <article className="cat-detail">
               <Cover url={content.coverUrl} title={content.title} type={content.type} />
               <div>
@@ -69,10 +71,10 @@ function Detail({ id, profileId }) {
                 <p className="synopsis">{content.synopsis}</p>
                 <div className="cat-actions">
                   {content.type !== 'series' && (
-                    <Link className="cat-button cat-primary" to={playPath(content.id)}><Icon name="play" /> Reproducir</Link>
+                    <Link className="cat-button cat-primary" to={playPath(content.id)} state={state}><Icon name="play" /> Reproducir</Link>
                   )}
                   {firstEpisode && (
-                    <Link className="cat-button cat-primary" to={playPath(content.id, firstEpisode.episodeId)}><Icon name="play" /> Ver desde el inicio</Link>
+                    <Link className="cat-button cat-primary" to={playPath(content.id, firstEpisode.episodeId)} state={state}><Icon name="play" /> Ver desde el inicio</Link>
                   )}
                   <MyListButton profileId={profileId} contentId={content.id} />
                 </div>
@@ -93,7 +95,7 @@ function Detail({ id, profileId }) {
           {seasons.length > 0 && (
             <section>
               <div className="cat-section-head"><h2>Temporadas y episodios</h2></div>
-              <EpisodeTabs contentId={content.id} title={content.title} seasons={seasons} />
+              <EpisodeTabs contentId={content.id} title={content.title} seasons={seasons} linkState={state} />
             </section>
           )}
         </>

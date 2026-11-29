@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { errorMessage, getContent, getSeasons } from '../api/catalog.js'
 import { pauseOnExit, sendEvent, startSession } from '../api/playback.js'
 import CatalogGate from '../catalogo/CatalogGate.jsx'
@@ -7,7 +7,7 @@ import { hue } from '../catalogo/format.js'
 import Icon from '../components/Icon.jsx'
 import EpisodeTabs from './EpisodeTabs.jsx'
 import MyListButton from './MyListButton.jsx'
-import { clock, episodeLabel, playPath } from './time.js'
+import { backText, clock, episodeLabel, playPath } from './time.js'
 import './reproduccion.css'
 
 // Velocidad de la simulación: segundos de contenido por segundo real (para la demo)
@@ -37,6 +37,9 @@ function Player({ profileId, contentId, episodeId }) {
   const [speed, setSpeed] = useState(10)
   const [content, setContent] = useState(null)
   const [seasons, setSeasons] = useState([])
+  // Página de origen: el detalle y "volver" la conservan (ver time.js)
+  const backTo = useLocation().state?.from ?? '/catalogo'
+  const state = { from: backTo }
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -127,7 +130,11 @@ function Player({ profileId, contentId, episodeId }) {
 
   return (
     <main>
-      <p><Link to={`/catalogo/${contentId}`} className="cat-button cat-ghost">← Volver al detalle</Link></p>
+            {/* replace: el reproductor sale del historial, así "atrás" no vuelve a abrir una sesión */}
+      <p className="cat-actions">
+        <Link to={`/catalogo/${contentId}`} state={state} replace className="cat-button cat-ghost">← Volver al detalle</Link>
+        <Link to={backTo} replace className="cat-button cat-ghost">{backText(backTo)}</Link>
+      </p>
       {error && <p className="cat-error" role="alert">{error}</p>}
 
       {session && (
@@ -169,11 +176,11 @@ function Player({ profileId, contentId, episodeId }) {
             {!open && (
               <div className="cat-actions">
                 {nextEpisode && (
-                  <Link className="cat-button cat-primary" to={playPath(contentId, nextEpisode.episodeId)}>
+                  <Link className="cat-button cat-primary" to={playPath(contentId, nextEpisode.episodeId)} state={state} replace>
                     <Icon name="play" /> Siguiente episodio: {nextEpisode.title}
                   </Link>
                 )}
-                <Link className="cat-button" to="/catalogo">Ir al catálogo</Link>
+                <Link className="cat-button" to={backTo} replace>{backText(backTo)}</Link>
               </div>
             )}
           </section>
@@ -212,7 +219,8 @@ function Player({ profileId, contentId, episodeId }) {
       {seasons.length > 0 && session && (
         <section>
           <div className="cat-section-head"><h2>Temporadas y episodios</h2></div>
-          <EpisodeTabs contentId={contentId} title={content.title} seasons={seasons} currentEpisodeId={session.episodeId} />
+          <EpisodeTabs contentId={contentId} title={content.title} seasons={seasons} currentEpisodeId={session.episodeId}
+            linkState={state} replace />
         </section>
       )}
     </main>

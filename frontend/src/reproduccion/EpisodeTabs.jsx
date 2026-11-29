@@ -5,8 +5,9 @@ import { durationLabel } from '../catalogo/format.js'
 import { playPath } from './time.js'
 
 // Temporadas en pestañas y sus episodios como tarjetas (RF-23). currentEpisodeId marca el que
-// se está reproduciendo; cada tarjeta lleva a reproducir ese episodio.
-export default function EpisodeTabs({ contentId, title, seasons, currentEpisodeId }) {
+// se está reproduciendo; cada tarjeta lleva a reproducir ese episodio. linkState lleva la página
+// de origen; replace (dentro del reproductor) cambia de episodio sin apilar reproductores.
+export default function EpisodeTabs({ contentId, title, seasons, currentEpisodeId, linkState, replace = false }) {
   const initial = seasons.find((s) => s.episodes.some((e) => e.episodeId === currentEpisodeId))?.number
   const [selected, setSelected] = useState(initial ?? seasons[0]?.number)
   const season = seasons.find((s) => s.number === selected) ?? seasons[0]
@@ -29,7 +30,7 @@ export default function EpisodeTabs({ contentId, title, seasons, currentEpisodeI
           const current = e.episodeId === currentEpisodeId
           return (
             <li key={e.episodeId}>
-              <Link to={playPath(contentId, e.episodeId)} className={`cat-episode${current ? ' current' : ''}`}>
+              <Link to={playPath(contentId, e.episodeId)} state={linkState} replace={replace} className={`cat-episode${current ? ' current' : ''}`}>
                 <Cover title={`T${season.number} · E${e.number}`} colorKey={title} wide />
                 <div>
                   <strong>E{e.number}: {e.title}</strong>

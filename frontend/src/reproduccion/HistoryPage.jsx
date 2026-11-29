@@ -53,7 +53,7 @@ function History({ profileId }) {
                   <tr key={s.sessionId}>
                     <td>{new Date(s.startedAt).toLocaleString()}</td>
                     <td>
-                      {s.title ? <Link to={`/catalogo/${s.contentId}`}>{s.title}</Link> : <span className="cat-muted">Contenido retirado</span>}
+                      {s.title ? <Link to={`/catalogo/${s.contentId}`} state={{ from: '/historial' }}>{s.title}</Link> : <span className="cat-muted">Contenido retirado</span>}
                       {s.seasonNumber && <span className="cat-muted"> · {episodeLabel(s.seasonNumber, s.episodeNumber)}</span>}
                     </td>
                     <td>{TYPES[s.contentType]}</td>

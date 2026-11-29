@@ -9,5 +9,14 @@ export function clock(seconds) {
 
 export const episodeLabel = (season, episode) => (season ? `T${season} · E${episode}` : null)
 
+// Detalle y reproductor reciben en location.state.from la página de origen (catálogo con sus
+// filtros, Mi lista o historial): "volver" lleva ahí, nunca a la página anterior del navegador,
+// que puede ser el reproductor y abriría una sesión nueva.
+export const backLabel = (from) =>
+  from.startsWith('/mi-lista') ? 'Mi lista' : from.startsWith('/historial') ? 'Historial' : 'Catálogo'
+
+export const backText = (from) =>
+  from.startsWith('/mi-lista') ? 'Volver a Mi lista' : from.startsWith('/historial') ? 'Volver al historial' : 'Volver al catálogo'
+
 export const playPath = (contentId, episodeId) =>
   `/reproducir/${contentId}${episodeId ? `?episodio=${episodeId}` : ''}`
