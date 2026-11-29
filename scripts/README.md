@@ -22,3 +22,16 @@ SELECT s.subscriptionId, s.startsAt, p.paymentId, p.reference
 FROM subscriptions s LEFT JOIN payments p ON p.subscriptionId = s.subscriptionId
 WHERE s.accountId = 3;
 ```
+
+## Evidencias de optimización
+
+`evidencias_optimizacion.sh` carga volumen sintético (200.000 pagos en PostgreSQL y 300.000 sesiones
+en MongoDB), mide cuatro consultas reales de la aplicación sin y con su índice (plan de ejecución y
+tiempos) y al final borra el volumen, así que la base queda igual que el seed. No necesita el backend.
+
+```bash
+./scripts/evidencias_optimizacion.sh   # salida completa en docs/optimizacion/resultados.txt
+```
+
+Las consultas están en `optimizacion/postgres.sql` y `optimizacion/mongo.js`; el análisis de los
+resultados, en `docs/optimizacion/README.md`.
