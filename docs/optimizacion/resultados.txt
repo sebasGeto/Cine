@@ -1,0 +1,292 @@
+Evidencias de optimización CineConecta — 2026-11-28 19:50
+PostgreSQL: postgres (PostgreSQL) 17.11 (Debian 17.11-1.pgdg13+2)
+
+=== PostgreSQL: carga de volumen ===
+Time: 173.816 ms
+Time: 3215.894 ms (00:03.216)
+Time: 1791.140 ms (00:01.791)
+Time: 89.217 ms
+Time: 25.405 ms
+Time: 67.307 ms
+
+--- Volumen de datos ---
+ accounts | subscriptions | payments 
+----------+---------------+----------
+    20006 |        200012 |   200012
+(1 row)
+
+
+=== Q1 informe de ingresos (RF-35): SIN ix_payments_paid_at ===
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=18.554..21.016 rows=3 loops=1)
+   Sort Key: (sum(pay.amount)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3151
+   ->  Finalize GroupAggregate (actual time=18.549..21.012 rows=3 loops=1)
+         Group Key: p.planid
+         Buffers: shared hit=3151
+         ->  Gather Merge (actual time=18.544..21.006 rows=6 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=3151
+               ->  Sort (actual time=14.334..14.336 rows=3 loops=2)
+                     Sort Key: p.planid
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=3151
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     ->  Partial HashAggregate (actual time=14.319..14.322 rows=3 loops=2)
+                           Group Key: p.planid
+                           Batches: 1  Memory Usage: 37kB
+                           Buffers: shared hit=3143
+                           Worker 0:  Batches: 1  Memory Usage: 37kB
+                           ->  Hash Join (actual time=3.793..13.805 rows=5905 loops=2)
+                                 Hash Cond: (s.planid = p.planid)
+                                 Buffers: shared hit=3143
+                                 ->  Parallel Hash Join (actual time=3.595..13.145 rows=5905 loops=2)
+                                       Hash Cond: (s.subscriptionid = pay.subscriptionid)
+                                       Buffers: shared hit=3138
+                                       ->  Parallel Seq Scan on subscriptions s (actual time=0.004..3.856 rows=100006 loops=2)
+                                             Buffers: shared hit=1471
+                                       ->  Parallel Hash (actual time=3.422..3.423 rows=5905 loops=2)
+                                             Buckets: 16384  Batches: 1  Memory Usage: 704kB
+                                             Buffers: shared hit=1667
+                                             ->  Parallel Seq Scan on payments pay (actual time=0.049..5.876 rows=11810 loops=1)
+                                                   Filter: ((paidat >= '2024-03-01 00:00:00'::timestamp without time zone) AND (paidat < '2024-04-01 00:00:00'::timestamp without time zone))
+                                                   Rows Removed by Filter: 188202
+                                                   Buffers: shared hit=1667
+                                 ->  Hash (actual time=0.009..0.010 rows=3 loops=2)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=2
+                                       ->  Seq Scan on plans p (actual time=0.005..0.005 rows=3 loops=2)
+                                             Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=79
+ Planning Time: 0.215 ms
+ Execution Time: 21.049 ms
+(45 rows)
+
+
+=== Q1 informe de ingresos (RF-35): CON ix_payments_paid_at ===
+                                                                                               QUERY PLAN                                                                                               
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=14.631..16.331 rows=3 loops=1)
+   Sort Key: (sum(pay.amount)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=2499
+   ->  Finalize GroupAggregate (actual time=14.626..16.327 rows=3 loops=1)
+         Group Key: p.planid
+         Buffers: shared hit=2499
+         ->  Gather Merge (actual time=14.620..16.320 rows=6 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=2499
+               ->  Sort (actual time=12.987..12.990 rows=3 loops=2)
+                     Sort Key: p.planid
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=2499
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     ->  Partial HashAggregate (actual time=12.967..12.970 rows=3 loops=2)
+                           Group Key: p.planid
+                           Batches: 1  Memory Usage: 37kB
+                           Buffers: shared hit=2491
+                           Worker 0:  Batches: 1  Memory Usage: 37kB
+                           ->  Hash Join (actual time=2.368..12.425 rows=5905 loops=2)
+                                 Hash Cond: (s.planid = p.planid)
+                                 Buffers: shared hit=2491
+                                 ->  Parallel Hash Join (actual time=2.341..11.926 rows=5905 loops=2)
+                                       Hash Cond: (s.subscriptionid = pay.subscriptionid)
+                                       Buffers: shared hit=2486
+                                       ->  Parallel Seq Scan on subscriptions s (actual time=0.004..3.936 rows=100006 loops=2)
+                                             Buffers: shared hit=1471
+                                       ->  Parallel Hash (actual time=1.855..1.856 rows=5905 loops=2)
+                                             Buckets: 16384  Batches: 1  Memory Usage: 736kB
+                                             Buffers: shared hit=1015
+                                             ->  Parallel Bitmap Heap Scan on payments pay (actual time=0.180..0.979 rows=5905 loops=2)
+                                                   Recheck Cond: ((paidat >= '2024-03-01 00:00:00'::timestamp without time zone) AND (paidat < '2024-04-01 00:00:00'::timestamp without time zone))
+                                                   Heap Blocks: exact=994
+                                                   Buffers: shared hit=1015
+                                                   ->  Bitmap Index Scan on ix_payments_paid_at (actual time=0.275..0.275 rows=11810 loops=1)
+                                                         Index Cond: ((paidat >= '2024-03-01 00:00:00'::timestamp without time zone) AND (paidat < '2024-04-01 00:00:00'::timestamp without time zone))
+                                                         Buffers: shared hit=13
+                                 ->  Hash (actual time=0.007..0.008 rows=3 loops=2)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=2
+                                       ->  Seq Scan on plans p (actual time=0.004..0.005 rows=3 loops=2)
+                                             Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=40
+ Planning Time: 0.232 ms
+ Execution Time: 16.356 ms
+(48 rows)
+
+
+--- Q1 resultado ---
+ planid | planname |    total     | subscriptions 
+--------+----------+--------------+---------------
+      3 | Premium  | 153149300.00 |          3937
+      2 | Estándar | 105878400.00 |          3936
+      1 | Básico   |  66535300.00 |          3937
+(3 rows)
+
+
+=== Q2 historial de una cuenta (RF-04): SIN ningún índice por cuenta ===
+(se quitan ix_subs_account_starts y también ex_subs_no_overlap, cuyo índice GiST incluye accountId)
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Gather Merge (actual time=3.679..4.569 rows=10 loops=1)
+   Workers Planned: 1
+   Workers Launched: 1
+   Buffers: shared hit=1527
+   ->  Sort (actual time=2.802..2.803 rows=5 loops=2)
+         Sort Key: s.startsat DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=1527
+         Worker 0:  Sort Method: quicksort  Memory: 25kB
+         ->  Nested Loop (actual time=2.253..2.794 rows=5 loops=2)
+               Buffers: shared hit=1519
+               ->  Nested Loop (actual time=2.240..2.777 rows=5 loops=2)
+                     Buffers: shared hit=1478
+                     ->  Parallel Seq Scan on subscriptions s (actual time=2.235..2.770 rows=5 loops=2)
+                           Filter: (accountid = 12351)
+                           Rows Removed by Filter: 100001
+                           Buffers: shared hit=1471
+                     ->  Memoize (actual time=0.001..0.001 rows=1 loops=10)
+                           Cache Key: s.planid
+                           Cache Mode: logical
+                           Buffers: shared hit=7
+                           Worker 0:  Hits: 7  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                           ->  Index Scan using pk_plans on plans p (actual time=0.002..0.002 rows=1 loops=3)
+                                 Index Cond: (planid = s.planid)
+                                 Buffers: shared hit=7
+               ->  Index Scan using uq_payments_subscription on payments pay (actual time=0.002..0.002 rows=1 loops=10)
+                     Index Cond: (subscriptionid = s.subscriptionid)
+                     Buffers: shared hit=41
+ Planning:
+   Buffers: shared hit=47
+ Planning Time: 0.168 ms
+ Execution Time: 4.584 ms
+(32 rows)
+
+
+=== Q2 historial de una cuenta (RF-04): SIN ix_subs_account_starts (queda el GiST de ex_subs_no_overlap) ===
+                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=0.034..0.035 rows=10 loops=1)
+   Sort Key: s.startsat DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=50
+   ->  Nested Loop (actual time=0.020..0.031 rows=10 loops=1)
+         Buffers: shared hit=50
+         ->  Nested Loop (actual time=0.014..0.018 rows=10 loops=1)
+               Buffers: shared hit=10
+               ->  Bitmap Heap Scan on subscriptions s (actual time=0.009..0.010 rows=10 loops=1)
+                     Recheck Cond: (accountid = 12351)
+                     Heap Blocks: exact=1
+                     Buffers: shared hit=4
+                     ->  Bitmap Index Scan on ex_subs_no_overlap (actual time=0.007..0.007 rows=10 loops=1)
+                           Index Cond: (accountid = 12351)
+                           Buffers: shared hit=3
+               ->  Memoize (actual time=0.001..0.001 rows=1 loops=10)
+                     Cache Key: s.planid
+                     Cache Mode: logical
+                     Hits: 7  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                     Buffers: shared hit=6
+                     ->  Index Scan using pk_plans on plans p (actual time=0.001..0.001 rows=1 loops=3)
+                           Index Cond: (planid = s.planid)
+                           Buffers: shared hit=6
+         ->  Index Scan using uq_payments_subscription on payments pay (actual time=0.001..0.001 rows=1 loops=10)
+               Index Cond: (subscriptionid = s.subscriptionid)
+               Buffers: shared hit=40
+ Planning:
+   Buffers: shared hit=38
+ Planning Time: 0.142 ms
+ Execution Time: 0.049 ms
+(30 rows)
+
+
+=== Q2 historial de una cuenta (RF-04): CON ix_subs_account_starts ===
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Nested Loop (actual time=0.009..0.018 rows=10 loops=1)
+   Buffers: shared hit=50
+   ->  Nested Loop (actual time=0.007..0.010 rows=10 loops=1)
+         Buffers: shared hit=10
+         ->  Index Scan using ix_subs_account_starts on subscriptions s (actual time=0.005..0.005 rows=10 loops=1)
+               Index Cond: (accountid = 12351)
+               Buffers: shared hit=4
+         ->  Memoize (actual time=0.000..0.000 rows=1 loops=10)
+               Cache Key: s.planid
+               Cache Mode: logical
+               Hits: 7  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+               Buffers: shared hit=6
+               ->  Index Scan using pk_plans on plans p (actual time=0.000..0.000 rows=1 loops=3)
+                     Index Cond: (planid = s.planid)
+                     Buffers: shared hit=6
+   ->  Index Scan using uq_payments_subscription on payments pay (actual time=0.001..0.001 rows=1 loops=10)
+         Index Cond: (subscriptionid = s.subscriptionid)
+         Buffers: shared hit=40
+ Planning:
+   Buffers: shared hit=39
+ Planning Time: 0.170 ms
+ Execution Time: 0.025 ms
+(22 rows)
+
+
+=== Limpieza del volumen sintético ===
+ accounts | payments 
+----------+----------
+        6 |       12
+(1 row)
+
+
+MongoDB: 8.3.13
+
+=== MongoDB: carga de volumen ===
+Insertados 300000 documentos en 3380 ms
+
+--- Volumen de datos ---
+viewingSessions: 300037 documentos
+
+=== Q3 historial de un perfil (RF-31): SIN ix_sessions_profile_started ===
+Plan ganador:        LIMIT <- FETCH <- IXSCAN(ix_sessions_report)
+Documentos devueltos: 20
+Claves de índice examinadas:   108684
+Documentos examinados:         108684
+executionTimeMillis (explain): 96
+Tiempo medido, 5 ejecuciones (ms): 77, 77, 100, 73, 73 -> promedio 80.0
+
+=== Q3 historial de un perfil (RF-31): CON ix_sessions_profile_started ===
+Plan ganador:        LIMIT <- FETCH <- IXSCAN(ix_sessions_profile_started)
+Documentos devueltos: 20
+Claves de índice examinadas:   20
+Documentos examinados:         20
+executionTimeMillis (explain): 0
+Tiempo medido, 5 ejecuciones (ms): 1, 0, 1, 0, 1 -> promedio 0.6
+
+=== Q4 informe de consumo (RF-36): SIN ix_sessions_report ===
+Plan ganador:        GROUP <- COLLSCAN
+Documentos devueltos: 6
+Claves de índice examinadas:   0
+Documentos examinados:         300037
+executionTimeMillis (explain): 63
+Tiempo medido, 5 ejecuciones (ms): 56, 55, 55, 57, 55 -> promedio 55.6
+
+=== Q4 informe de consumo (RF-36): CON ix_sessions_report ===
+Plan ganador:        GROUP <- FETCH <- IXSCAN(ix_sessions_report)
+Documentos devueltos: 6
+Claves de índice examinadas:   12740
+Documentos examinados:         12740
+executionTimeMillis (explain): 11
+Tiempo medido, 5 ejecuciones (ms): 8, 10, 11, 11, 10 -> promedio 10.0
+
+--- Q4 resultado ---
+{"planId":1,"contentType":"documentary","minutes":45810.3,"profiles":582}
+{"planId":1,"contentType":"movie","minutes":159466.4,"profiles":808}
+{"planId":2,"contentType":"documentary","minutes":43182.6,"profiles":584}
+{"planId":2,"contentType":"movie","minutes":156997.2,"profiles":810}
+{"planId":3,"contentType":"documentary","minutes":44525.1,"profiles":581}
+{"planId":3,"contentType":"movie","minutes":157269.9,"profiles":810}
+
+=== Limpieza del volumen sintético ===
+Borrados 300000 documentos; quedan 37 sesiones del seed
