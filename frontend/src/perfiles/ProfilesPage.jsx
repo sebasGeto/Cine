@@ -8,7 +8,8 @@ import { errorMessage } from '../api/catalog.js'
 import CatalogGate from '../catalogo/CatalogGate.jsx'
 import { AGE_RATINGS, ageLabel } from '../catalogo/format.js'
 import { currentProfileId, forgetProfile, rememberProfile } from '../catalogo/session.js'
-import ViewerNav from '../reproduccion/ViewerNav.jsx'
+import Avatar from '../components/Avatar.jsx'
+import Icon from '../components/Icon.jsx'
 import './perfiles.css'
 
 // RF-05 a RF-10: elegir con qué perfil navegar y administrar los perfiles de la cuenta.
@@ -72,77 +73,84 @@ function Profiles() {
   const inactive = profiles.filter((p) => !p.isActive)
 
   return (
-    <main>
-      <ViewerNav />
-      <h1>¿Quién está viendo?</h1>
+    <main className="pf">
+      <section className="pf-who">
+        <h1>¿Quién está viendo?</h1>
+        {subscription === null && (
+          <p className="cat-error">
+            Tu cuenta no tiene una suscripción vigente: no puedes ver contenido ni crear o activar
+            perfiles. <Link to="/planes">Ver planes</Link>
+          </p>
+        )}
+        {active.length > 0 && (
+          <ul className="pf-pick">
+            {active.map((p) => (
+              <li key={p.profileId}>
+                <button type="button" onClick={() => choose(p)} disabled={!subscription}>
+                  <Avatar name={p.name} size="6.5rem" />
+                  <strong>{p.name}</strong>
+                  <span className="cat-age">{ageLabel(p.maxAgeRating)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {active.length === 0 && subscription && <p className="cat-muted">Aún no tienes perfiles activos. Crea el primero abajo.</p>}
+      </section>
 
-      {subscription === null && (
-        <p className="cat-error">
-          Tu cuenta no tiene una suscripción vigente: no puedes ver contenido ni crear o activar
-          perfiles. <Link to="/planes">Ver planes</Link>
-        </p>
-      )}
+      <div className="cat-section-head">
+        <h2>
+          Perfiles de la cuenta
+          {subscription && <span className="cat-muted"> ({active.length} de {subscription.maxProfiles} activos · plan {subscription.planName})</span>}
+        </h2>
+      </div>
       {error && <p className="cat-error" role="alert">{error}</p>}
 
-      {active.length > 0 && (
-        <ul className="pf-pick">
-          {active.map((p) => (
-            <li key={p.profileId}>
-              <button type="button" onClick={() => choose(p)} disabled={!subscription}>
-                <span className="pf-avatar" aria-hidden="true">{p.name.charAt(0).toUpperCase()}</span>
-                <strong>{p.name}</strong>
-                <span className="cat-muted">{ageLabel(p.maxAgeRating)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {active.length === 0 && subscription && <p>Aún no tienes perfiles activos. Crea el primero.</p>}
-
-      <h2>Administrar perfiles</h2>
-      {subscription && (
-        <p className="cat-muted">
-          Plan {subscription.planName}: {active.length} de {subscription.maxProfiles} perfiles activos.
-        </p>
-      )}
-
-      <div className="cat-table">
-        <table>
-          <thead>
-            <tr><th>Nombre</th><th>Clasificación máxima</th><th>Estado</th><th>Acciones</th></tr>
-          </thead>
-          <tbody>
-            {[...active, ...inactive].map((p) => editing === p.profileId
-              ? (
-                <tr key={p.profileId}>
-                  <td colSpan={4}>
-                    <ProfileForm profile={p} onCancel={() => setEditing(null)}
-                      onSave={(data) => run(() => updateProfile(p.profileId, data))} />
-                  </td>
-                </tr>
-              )
+      <ul className="pf-cards">
+        {[...active, ...inactive].map((p) => (
+          <li key={p.profileId} className={`cat-panel pf-card${p.isActive ? '' : ' pf-off'}`}>
+            {editing === p.profileId
+              ? <ProfileForm profile={p} onCancel={() => setEditing(null)}
+                  onSave={(data) => run(() => updateProfile(p.profileId, data))} />
               : (
-                <tr key={p.profileId} className={p.isActive ? undefined : 'rep-dim'}>
-                  <td>{p.name}</td>
-                  <td>{ageLabel(p.maxAgeRating)}</td>
-                  <td><span className={`cat-status ${p.isActive ? 'cat-published' : 'cat-retired'}`}>
-                    {p.isActive ? 'Activo' : 'Inactivo'}
-                  </span></td>
-                  <td className="cat-actions">
-                    <button type="button" onClick={() => setEditing(p.profileId)}>Editar</button>
-                    {p.isActive
-                      ? <button type="button" onClick={() => deactivate(p)}>Desactivar</button>
-                      : <button type="button" onClick={() => run(() => activateProfile(p.profileId))}>Activar</button>}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-
-      {editing === 'new'
-        ? <ProfileForm onCancel={() => setEditing(null)} onSave={(data) => run(() => createProfile(data))} />
-        : <p><button type="button" className="cat-primary" onClick={() => setEditing('new')}>Nuevo perfil</button></p>}
+                <>
+                  <div className="pf-card-head">
+                    <Avatar name={p.name} size="3rem" />
+                    <div>
+                      <strong>{p.name}</strong>
+                      <div className="cat-actions">
+                        <span className="cat-age">{ageLabel(p.maxAgeRating)}</span>
+                        {p.maxAgeRating <= 7 && <span className="cat-status">Infantil</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`cat-status ${p.isActive ? 'cat-active' : ''}`}>
+                    {p.isActive ? 'Activo' : 'Inactivo · historial conservado'}
+                  </span>
+                  <div className="pf-card-foot">
+                    <button type="button" className="cat-ghost" onClick={() => setEditing(p.profileId)}>Editar</button>
+                    <label className="pf-switch" title={p.isActive ? 'Desactivar' : 'Activar'}>
+                      <input type="checkbox" role="switch" checked={p.isActive}
+                        onChange={() => (p.isActive ? deactivate(p) : run(() => activateProfile(p.profileId)))} />
+                      <span aria-hidden="true" />
+                      <span className="sr-only">{p.isActive ? 'Desactivar' : 'Activar'} {p.name}</span>
+                    </label>
+                  </div>
+                </>
+              )}
+          </li>
+        ))}
+        <li className={editing === 'new' ? 'cat-panel pf-card' : 'pf-new'}>
+          {editing === 'new'
+            ? <ProfileForm onCancel={() => setEditing(null)} onSave={(data) => run(() => createProfile(data))} />
+            : (
+              <button type="button" onClick={() => setEditing('new')}>
+                <Icon name="plus" size="1.6rem" />
+                Crear perfil
+              </button>
+            )}
+        </li>
+      </ul>
     </main>
   )
 }
@@ -160,7 +168,7 @@ function ProfileForm({ profile, onSave, onCancel }) {
   }
 
   return (
-    <form className="cat-row pf-form" onSubmit={submit}>
+    <form className="pf-form" onSubmit={submit}>
       <label>Nombre
         <input name="name" defaultValue={profile?.name ?? ''} maxLength={60} required autoFocus />
       </label>

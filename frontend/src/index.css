@@ -1,8 +1,37 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+/* Identidad visual "Obsidian Cinema": tema oscuro común a toda la aplicación. */
+:root {
+  --bg: #0b0e14;          /* Obsidian base: fondo principal */
+  --surface: #141923;     /* Slate elevado: tarjetas, tablas y paneles */
+  --surface-2: #1b2130;
+  --line: #262e3d;
+  --text: #e6e8ee;
+  --muted: #8b95a7;
+  --accent: #f43f5e;      /* Carmesí: acción principal y progreso */
+  --accent-2: #e11d48;
+  --ok: #10b981;          /* Esmeralda: vigente, activo, aprobado */
+  --warn: #f59e0b;        /* Ámbar: retirado y advertencias */
+  --info: #6366f1;        /* Índigo: series en gráficas */
+  --teal: #14b8a6;        /* Teal: documentales en gráficas */
+  --radius: 10px;
+  color-scheme: dark;
 }
 
-main {
-  padding: 2rem;
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: 1.9rem; font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+
+main { padding: 1.5rem 2.5rem 3rem; }
+
+::selection { background: rgba(244, 63, 94, 0.35); }

@@ -1,32 +1,75 @@
-/* Planes y suscripción. Se apoya en las variables y clases de .cat (catálogo). */
+/* Planes, modal de pago y Mi cuenta. Usa index.css y catalogo.css. */
+.sub { max-width: 72rem; margin: 0 auto; }
+.sub-head h1 { margin-bottom: 0.3rem; }
+.sub-head { margin-bottom: 1.5rem; }
+.sub > .cat-ok, .sub > .cat-error { margin-bottom: 1.25rem; }
+
+.sub-current { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; border-color: rgba(16, 185, 129, 0.35); }
+.sub-current h2 { margin: 0.5rem 0 0.2rem; font-size: 1.5rem; }
+.sub-current p { margin: 0; }
+
 .sub-plans {
   list-style: none;
   padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.sub-plans > li {
+  position: relative;
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.sub-plans > li:hover { border-color: #3a4459; transform: translateY(-2px); }
+.sub-plans h3 { margin: 0; font-size: 1.2rem; }
+.sub-plans .sub-mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 20px 40px rgba(244, 63, 94, 0.12); }
+.sub-tag { position: absolute; top: 1.2rem; right: 1.2rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: rgba(244, 63, 94, 0.15); color: #fda4af; font-size: 0.75rem; font-weight: 700; }
+.sub-price { margin: 0; font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.sub-price span { font-size: 0.85rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.sub-features { list-style: none; padding: 0; margin: 0 0 0.4rem; display: grid; gap: 0.45rem; font-size: 0.9rem; color: #c3cad6; }
+.sub-features li::before { content: '✓'; color: var(--ok); font-weight: 700; margin-right: 0.5rem; }
+.sub-dates { margin: 0; font-size: 0.85rem; }
+.sub-plans button { margin-top: 0.3rem; padding: 0.65rem; }
+
+/* Modal de pago simulado */
+.sub-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(3, 5, 9, 0.72);
+  backdrop-filter: blur(4px);
+}
+.sub-dialog {
+  width: min(100%, 30rem);
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  margin: 1.5rem 0;
+  padding: 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
 }
-.sub-plans li {
-  display: grid;
-  gap: 0.4rem;
-  align-content: start;
-  justify-items: start;
-  padding: 1.25rem;
-  border: 1px solid var(--cat-line);
-  border-radius: 8px;
-}
-.sub-plans h3, .sub-plans p { margin: 0; }
-.sub-plans .sub-mine { border-color: var(--cat-accent); box-shadow: 0 0 0 1px var(--cat-accent); }
-.sub-price { font-size: 1.4rem; font-weight: 600; }
-.sub-current, .sub-checkout {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--cat-line);
-  border-radius: 8px;
-  max-width: 40rem;
-}
-.sub-current h2, .sub-checkout h2 { margin-top: 0; }
-.cat .sub-radio { display: flex; gap: 0.5rem; align-items: center; font-size: 1rem; }
-.cat .sub-radio input { width: auto; }
-.sub-current-row { font-weight: 600; }
-.sub-ref { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.sub-dialog h2 { margin: 0; font-size: 1.35rem; }
+.sub-dialog p { margin: 0; }
+.sub-summary { display: grid; gap: 0.6rem; margin: 0; padding: 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.sub-summary div { display: flex; justify-content: space-between; gap: 1rem; }
+.sub-summary dt { color: var(--muted); }
+.sub-summary dd { margin: 0; text-align: right; }
+.sub-total { font-size: 1.2rem; font-weight: 800; }
+.sub-pay { display: grid; gap: 0.6rem; }
+.sub-pay button { padding: 0.7rem; }
+.cat .sub-close { justify-self: center; border: 0; color: var(--muted); }
+
+/* Mi cuenta */
+.sub-ref { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
+.sub-current-row td { font-weight: 600; }

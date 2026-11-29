@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getAccountHistory } from '../api/account.js'
 import { errorMessage } from '../api/catalog.js'
 import CatalogGate from '../catalogo/CatalogGate.jsx'
-import ViewerNav from '../reproduccion/ViewerNav.jsx'
 import { date, dateTime, money } from '../suscripciones/format.js'
 import '../suscripciones/suscripciones.css'
 
@@ -24,30 +23,30 @@ function History() {
   }, [])
 
   return (
-    <main>
-      <ViewerNav />
-      <h1>Mi cuenta</h1>
-      <h2>Suscripciones y pagos</h2>
+    <main className="sub">
+      <header className="sub-head">
+        <h1>Mi cuenta</h1>
+        <p className="cat-muted">Historial de suscripciones y pagos aprobados de la cuenta.</p>
+      </header>
       {error && <p className="cat-error" role="alert">{error}</p>}
       {rows?.length === 0 && <p>Todavía no has contratado ningún plan.</p>}
       {rows?.length > 0 && (
         <div className="cat-table">
           <table>
             <thead>
-              <tr><th>Plan</th><th>Desde</th><th>Hasta</th><th>Pago</th><th>Valor</th><th>Referencia</th><th>Estado</th></tr>
+              <tr><th>Plan</th><th>Vigencia</th><th>Fecha de pago</th><th>Monto</th><th>Referencia</th><th>Estado</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.subscriptionId} className={r.isCurrent ? 'sub-current-row' : undefined}>
                   <td>{r.planName}</td>
-                  <td>{date(r.startsAt)}</td>
-                  <td>{date(r.endsAt)}</td>
+                  <td>{date(r.startsAt)} – {date(r.endsAt)}</td>
                   <td>{dateTime(r.paidAt)}</td>
-                  <td>{r.amount != null ? money(r.amount) : '—'}</td>
+                  <td>{r.amount != null ? `${money(r.amount)} COP` : '—'}</td>
                   <td className="cat-muted sub-ref" title={r.reference ?? undefined}>{r.reference ?? '—'}</td>
                   <td>{r.isCurrent
-                    ? <span className="cat-status cat-published">Vigente</span>
-                    : <span className="cat-status">Terminada</span>}</td>
+                    ? <span className="cat-status cat-active">Vigente</span>
+                    : <span className="cat-status">Terminada · pago aprobado</span>}</td>
                 </tr>
               ))}
             </tbody>

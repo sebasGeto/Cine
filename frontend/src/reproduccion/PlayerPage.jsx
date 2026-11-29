@@ -3,7 +3,10 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { errorMessage, getContent, getSeasons } from '../api/catalog.js'
 import { pauseOnExit, sendEvent, startSession } from '../api/playback.js'
 import CatalogGate from '../catalogo/CatalogGate.jsx'
-import ViewerNav from './ViewerNav.jsx'
+import { hue } from '../catalogo/format.js'
+import Icon from '../components/Icon.jsx'
+import EpisodeTabs from './EpisodeTabs.jsx'
+import MyListButton from './MyListButton.jsx'
 import { clock, episodeLabel, playPath } from './time.js'
 import './reproduccion.css'
 
@@ -11,6 +14,8 @@ import './reproduccion.css'
 const SPEEDS = [1, 10, 60, 300]
 // Saltos del control "avanzar" (RF-29), en segundos
 const SKIPS = [-30, 30, 300]
+// Igual que PlaybackService.COMPLETION_RATIO: desde el 90 % la reproducción cuenta como completada
+const COMPLETION = 0.9
 
 // RF-27 a RF-30: reproducción simulada. /reproducir/:contentId (las series con ?episodio=<id>).
 export default function PlayerPage() {
@@ -31,7 +36,7 @@ function Player({ profileId, contentId, episodeId }) {
   const [position, setPosition] = useState(0)       // posición simulada del reproductor
   const [speed, setSpeed] = useState(10)
   const [content, setContent] = useState(null)
-  const [nextEpisode, setNextEpisode] = useState(null)
+  const [seasons, setSeasons] = useState([])
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -104,80 +109,110 @@ function Player({ profileId, contentId, episodeId }) {
     if (playing && duration > 0 && position >= duration) send('finish')
   }, [playing, position, duration, send])
 
-  // Siguiente episodio, para ofrecerlo al terminar uno
+  // Temporadas de la serie: pestañas de episodios y siguiente episodio al terminar uno
   useEffect(() => {
-    if (!session?.episodeId || content?.type !== 'series') return
-    getSeasons(profileId, contentId)
-      .then((seasons) => {
-        const all = seasons.flatMap((s) => s.episodes)
-        const index = all.findIndex((e) => e.episodeId === session.episodeId)
-        setNextEpisode(index >= 0 ? all[index + 1] ?? null : null)
-      })
-      .catch(() => {})
-  }, [profileId, contentId, content?.type, session?.episodeId])
+    if (content?.type !== 'series') return
+    getSeasons(profileId, contentId).then(setSeasons).catch(() => {})
+  }, [profileId, contentId, content?.type])
+
+  const episodes = seasons.flatMap((s) => s.episodes)
+  const index = episodes.findIndex((e) => e.episodeId === session?.episodeId)
+  const nextEpisode = index >= 0 ? episodes[index + 1] ?? null : null
 
   const seek = (delta) => send('seek', { toSec: Math.max(0, Math.min(Math.round(position + delta), duration)) })
   const percent = duration ? Math.min(100, (100 * position) / duration) : 0
   const label = episodeLabel(session?.seasonNumber, session?.episodeNumber)
 
+  const saved = duration ? Math.min(100, Math.round((100 * session.positionSec) / duration)) : 0
+
   return (
     <main>
-      <ViewerNav />
-      <p><Link to={`/catalogo/${contentId}`}>← Volver al detalle</Link></p>
-      <h1>{content?.title ?? 'Reproducción'}{label && <span className="cat-muted"> · {label}</span>}</h1>
-
+      <p><Link to={`/catalogo/${contentId}`} className="cat-button cat-ghost">← Volver al detalle</Link></p>
       {error && <p className="cat-error" role="alert">{error}</p>}
 
       {session && (
-        <section className="rep-player" aria-label="Reproductor simulado">
-          <div className="rep-screen">
-            <div>
-              <strong>{clock(position)}</strong>
-              <div>{open ? (playing ? '▶ Reproduciendo' : '❚❚ En pausa') : 'Reproducción finalizada'}</div>
+        <div className="rep-stage">
+          <section className="rep-player" aria-label="Reproductor simulado">
+            <div className="rep-screen" style={{ '--h': hue(content?.title ?? '') }}>
+              <span className="rep-screen-badge"><i className="rep-dot" /> Simulación de reproducción</span>
+              <span className="rep-screen-title">{content?.title}{label && ` — ${label}`}</span>
+              <div>
+                <strong>{clock(position)}</strong>
+                <span className="rep-state">
+                  <Icon name={open ? (playing ? 'play' : 'pause') : 'stop'} />
+                  {open ? (playing ? 'Reproduciendo' : 'En pausa') : 'Reproducción finalizada'}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div>
-            <div className="rep-bar"><span style={{ width: `${percent}%` }} /></div>
-            <div className="rep-times"><span>{clock(position)}</span><span>{clock(duration)}</span></div>
-          </div>
-
-          {open && (
-            <div className="rep-controls">
-              {playing
-                ? <button type="button" className="cat-primary" onClick={() => send('pause')} disabled={busy}>Pausar</button>
-                : <button type="button" className="cat-primary" onClick={() => send('resume')} disabled={busy}>Reanudar</button>}
-              {SKIPS.map((d) => (
-                <button key={d} type="button" onClick={() => seek(d)} disabled={busy}>
-                  {d < 0 ? `⟲ ${-d} s` : d >= 60 ? `⟳ ${d / 60} min` : `⟳ ${d} s`}
-                </button>
-              ))}
-              <button type="button" onClick={() => send('finish')} disabled={busy}>Finalizar</button>
-              <label>Velocidad
-                <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-                  {SPEEDS.map((s) => <option key={s} value={s}>x{s}</option>)}
-                </select>
-              </label>
+            <div className="rep-timeline">
+              <div className="rep-goal" style={{ left: `${COMPLETION * 100}%` }}><span>90 %</span></div>
+              <div className="rep-bar"><span style={{ width: `${percent}%` }} /></div>
+              <div className="rep-times"><span>{clock(position)}</span><span>{clock(duration)}</span></div>
             </div>
-          )}
+
+            {open && (
+              <div className="rep-controls">
+                {playing
+                  ? <button type="button" className="cat-primary" onClick={() => send('pause')} disabled={busy}><Icon name="pause" /> Pausar</button>
+                  : <button type="button" className="cat-primary" onClick={() => send('resume')} disabled={busy}><Icon name="play" /> Reanudar</button>}
+                {SKIPS.map((d) => (
+                  <button key={d} type="button" onClick={() => seek(d)} disabled={busy}>
+                    <Icon name={d < 0 ? 'back' : 'forward'} />
+                    {d < 0 ? `${-d} s` : d >= 60 ? `${d / 60} min` : `${d} s`}
+                  </button>
+                ))}
+                <button type="button" className="rep-finish" onClick={() => send('finish')} disabled={busy}><Icon name="stop" /> Finalizar</button>
+              </div>
+            )}
+
+            {!open && (
+              <div className="cat-actions">
+                {nextEpisode && (
+                  <Link className="cat-button cat-primary" to={playPath(contentId, nextEpisode.episodeId)}>
+                    <Icon name="play" /> Siguiente episodio: {nextEpisode.title}
+                  </Link>
+                )}
+                <Link className="cat-button" to="/catalogo">Ir al catálogo</Link>
+              </div>
+            )}
+          </section>
 
           {/* Valores confirmados por el servidor en el último evento */}
-          <dl className="rep-stats">
-            <div><dt>Tiempo visto (sin saltos)</dt><dd>{clock(session.watchedSec)}</dd></div>
-            <div><dt>Última posición guardada</dt><dd>{clock(session.positionSec)}</dd></div>
-            <div><dt>Estado</dt><dd>{session.completed ? 'Completada' : open ? 'En curso' : 'Terminada'}</dd></div>
-          </dl>
+          <aside className="cat-panel rep-panel" aria-label="Actividad de la sesión">
+            <h2>Actividad de sesión</h2>
+            <dl className="rep-stats">
+              <div><dt>Tiempo visto real (sin saltos)</dt><dd>{clock(session.watchedSec)}</dd></div>
+              <div><dt>Última posición guardada</dt><dd>{clock(session.positionSec)}</dd></div>
+              <div>
+                <dt>Progreso guardado</dt>
+                <dd className="small">{saved} % <span className="cat-muted">(completa al 90 %)</span></dd>
+                <div className="rep-bar"><span style={{ width: `${saved}%` }} /></div>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd className="small">
+                  {session.completed
+                    ? <span className="cat-status cat-published">Completada</span>
+                    : open ? <span className="cat-status cat-draft">En curso</span> : <span className="cat-status">Terminada</span>}
+                </dd>
+              </div>
+            </dl>
+            <label>Velocidad de simulación
+              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+                {SPEEDS.map((s) => <option key={s} value={s}>x{s}</option>)}
+              </select>
+            </label>
+            <MyListButton profileId={profileId} contentId={contentId} />
+            <p className="rep-note">El tiempo visto solo suma lo reproducido: los saltos hacia adelante no cuentan.</p>
+          </aside>
+        </div>
+      )}
 
-          {!open && (
-            <div className="cat-actions">
-              {nextEpisode && (
-                <Link className="cat-button cat-primary" to={playPath(contentId, nextEpisode.episodeId)}>
-                  Siguiente episodio: {nextEpisode.title}
-                </Link>
-              )}
-              <Link to="/catalogo">Ir al catálogo</Link>
-            </div>
-          )}
+      {seasons.length > 0 && session && (
+        <section>
+          <div className="cat-section-head"><h2>Temporadas y episodios</h2></div>
+          <EpisodeTabs contentId={contentId} title={content.title} seasons={seasons} currentEpisodeId={session.episodeId} />
         </section>
       )}
     </main>

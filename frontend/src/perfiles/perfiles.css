@@ -1,31 +1,69 @@
-/* Perfiles. Se apoya en las variables y clases de .cat (catálogo). */
+/* Perfiles: selector "¿Quién está viendo?" y tarjetas de gestión. Usa index.css y catalogo.css. */
+.pf { max-width: 72rem; margin: 0 auto; }
+.pf-who { text-align: center; padding: 1.5rem 0 1rem; }
+.pf-who h1 { font-size: 2.2rem; margin: 0.5rem 0 1.75rem; }
+.pf-who .cat-error { max-width: 40rem; margin: 0 auto 1.5rem; text-align: left; }
 .pf-pick {
   list-style: none;
   padding: 0;
+  margin: 0;
   display: flex;
-  gap: 1.25rem;
+  gap: 2rem;
   flex-wrap: wrap;
-  margin: 1rem 0 2rem;
+  justify-content: center;
 }
 .cat .pf-pick button {
   display: grid;
   justify-items: center;
-  gap: 0.35rem;
-  width: 8rem;
-  padding: 1rem 0.5rem;
-  border-radius: 8px;
+  gap: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
 }
-.cat .pf-pick button:hover:not(:disabled) { border-color: var(--cat-accent); }
-.pf-avatar {
+.cat .pf-pick button:hover:not(:disabled) { background: none; color: #fff; }
+.pf-pick .avatar { border-radius: 14px; font-size: 2.6rem; transition: box-shadow 0.15s, transform 0.15s; }
+.pf-pick button:hover:not(:disabled) .avatar { box-shadow: 0 0 0 3px #fff; transform: scale(1.04); }
+.pf-pick strong { color: inherit; }
+
+.pf-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+.pf-card { display: grid; gap: 0.9rem; align-content: space-between; }
+.pf-card-head { display: flex; gap: 0.8rem; align-items: center; }
+.pf-card-head strong { display: block; font-size: 1.05rem; margin-bottom: 0.25rem; }
+.pf-card-head .cat-age { border-color: var(--line); background: var(--surface-2); }
+.pf-card > .cat-status { justify-self: start; }
+.pf-card-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.pf-off .avatar { filter: grayscale(1); opacity: 0.5; }
+.pf-off strong { color: var(--muted); }
+.pf-new { display: grid; }
+.cat .pf-new button {
   display: grid;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 8px;
-  background: var(--cat-accent);
-  color: #fff;
-  font-size: 1.8rem;
-  font-weight: 600;
+  align-content: center;
+  gap: 0.5rem;
+  min-height: 10rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
 }
-.pf-form { margin: 1rem 0; max-width: 40rem; }
-.pf-form .cat-actions { align-self: end; }
+.cat .pf-new button:hover { border-color: var(--accent); color: #fff; background: rgba(244, 63, 94, 0.05); }
+.pf-form { display: grid; gap: 0.75rem; }
+
+/* Interruptor activar/desactivar */
+.cat .pf-switch { position: relative; display: inline-block; width: 2.6rem; height: 1.45rem; cursor: pointer; }
+.cat .pf-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.pf-switch span[aria-hidden] { position: absolute; inset: 0; border-radius: 999px; background: #39414f; transition: background 0.15s; }
+.pf-switch span[aria-hidden]::after { content: ''; position: absolute; top: 0.18rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.pf-switch input:checked + span { background: var(--accent); }
+.pf-switch input:checked + span::after { transform: translateX(1.1rem); }
+.pf-switch input:focus-visible + span { box-shadow: 0 0 0 2px #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

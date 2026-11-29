@@ -5,7 +5,6 @@ import { errorMessage } from '../api/catalog.js'
 import { getHistory } from '../api/playback.js'
 import CatalogGate from '../catalogo/CatalogGate.jsx'
 import Pagination from '../catalogo/Pagination.jsx'
-import ViewerNav from './ViewerNav.jsx'
 import { clock, episodeLabel } from './time.js'
 import './reproduccion.css'
 
@@ -36,8 +35,10 @@ function History({ profileId }) {
 
   return (
     <main>
-      <ViewerNav />
-      <h1>Historial</h1>
+      <div className="cat-section-head">
+        <h1>Historial de reproducción</h1>
+        {result && <span className="cat-muted">{result.totalElements} sesiones</span>}
+      </div>
       {error && <p className="cat-error" role="alert">{error}</p>}
       {result?.totalElements === 0 && <p>Este perfil todavía no ha reproducido nada.</p>}
       {result?.totalElements > 0 && (
@@ -58,7 +59,11 @@ function History({ profileId }) {
                     <td>{TYPES[s.contentType]}</td>
                     <td>{clock(s.watchedSec)}</td>
                     <td>{clock(s.lastPositionSec)} / {clock(s.durationSec)}</td>
-                    <td>{STATUS[s.status] ?? s.status}{s.completed && ' · completada'}</td>
+                    <td>
+                      {s.completed
+                        ? <span className="cat-status cat-active">Completada</span>
+                        : <span className={`cat-status${s.status === 'open' ? ' cat-draft' : ''}`}>{STATUS[s.status] ?? s.status}</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
