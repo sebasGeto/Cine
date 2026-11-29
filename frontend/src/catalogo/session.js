@@ -16,6 +16,8 @@ export const currentProfileId = () => localStorage.getItem('profileId')
 
 export const currentProfileName = () => localStorage.getItem('profileName')
 
+export const currentProfileAge = () => Number(localStorage.getItem('profileAge') ?? 18)
+
 /** Después de iniciar sesión: guarda el token y obliga a elegir perfil de nuevo. */
 export function saveSession(token) {
   localStorage.setItem('token', token)
@@ -26,11 +28,13 @@ export function saveSession(token) {
 export function rememberProfile(profile) {
   localStorage.setItem('profileId', profile.profileId)
   localStorage.setItem('profileName', profile.name)
+  localStorage.setItem('profileAge', profile.maxAgeRating)
 }
 
 export function forgetProfile() {
   localStorage.removeItem('profileId')
   localStorage.removeItem('profileName')
+  localStorage.removeItem('profileAge')
 }
 
 export function clearSession() {

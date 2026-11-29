@@ -3,15 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, searchContents } from '../api/catalog.js'
 import CatalogGate from './CatalogGate.jsx'
 import Cover from './Cover.jsx'
+import Icon from '../components/Icon.jsx'
 import Pagination from './Pagination.jsx'
-import { TYPES, ageLabel } from './format.js'
+import { TYPES, ageLabel, hue } from './format.js'
 import ContinueWatching from '../reproduccion/ContinueWatching.jsx'
-import ViewerNav from '../reproduccion/ViewerNav.jsx'
+import MyListButton from '../reproduccion/MyListButton.jsx'
+import { playPath } from '../reproduccion/time.js'
 
 const FILTERS = ['q', 'type', 'genre', 'language', 'year']
 const SIZE = 12
+const SECTION_TITLES = { movie: 'Películas', series: 'Series', documentary: 'Documentales' }
 
 // RF-21: búsqueda del cliente. Los filtros viven en la URL para no perderlos al volver de un detalle.
+// Sin filtros, la primera página muestra el contenido más reciente como destacado y la fila
+// "Continuar viendo" (RF-31) antes del catálogo.
 export default function CatalogPage() {
   return <CatalogGate role="CLIENT">{(profileId) => <Search profileId={profileId} />}</CatalogGate>
 }
@@ -53,14 +58,25 @@ function Search({ profileId }) {
     setParams(next)
   }
 
+  const home = !query
+  const featured = home && result?.items[0]
+  const title = params.get('q')
+    ? `Resultados para “${params.get('q')}”`
+    : SECTION_TITLES[params.get('type')] ?? 'Explorar catálogo'
+
   return (
     <main>
-      <ViewerNav />
-      <ContinueWatching profileId={profileId} />
-      <h1>Catálogo</h1>
+      {featured && <Featured content={featured} profileId={profileId} />}
+      {home && <ContinueWatching profileId={profileId} />}
+
+      <div className="cat-section-head">
+        <h2>{title}</h2>
+        {result && <span className="cat-muted">{result.total} {result.total === 1 ? 'título' : 'títulos'}</span>}
+      </div>
+
       {/* key: al cambiar la URL (atrás, limpiar) los campos muestran los filtros aplicados */}
-      <form key={query} className="cat-filters" onSubmit={submit}>
-        <label>Título <input name="q" type="search" defaultValue={params.get('q') ?? ''} /></label>
+      <form key={query} className="cat-filters cat-filterbar" onSubmit={submit}>
+        <label>Título <input name="q" type="search" defaultValue={params.get('q') ?? ''} placeholder="Buscar…" /></label>
         <label>Tipo
           <select name="type" defaultValue={params.get('type') ?? ''}>
             <option value="">Todos</option>
@@ -70,23 +86,28 @@ function Search({ profileId }) {
         <label>Género <input name="genre" defaultValue={params.get('genre') ?? ''} placeholder="drama" /></label>
         <label>Idioma <input name="language" defaultValue={params.get('language') ?? ''} placeholder="es" /></label>
         <label>Año <input name="year" type="number" min="1888" max="2100" defaultValue={params.get('year') ?? ''} /></label>
-        <button type="submit" className="cat-primary">Buscar</button>
-        {query && <button type="button" onClick={() => setParams({})}>Limpiar</button>}
+        <div className="cat-actions">
+          <button type="submit" className="cat-primary">Filtrar</button>
+          {query && <button type="button" onClick={() => setParams({})}>Limpiar</button>}
+        </div>
       </form>
 
       {error && <p className="cat-error" role="alert">{error}</p>}
-      {result?.total === 0 && <p>No hay contenidos con esos filtros.</p>}
+      {result?.total === 0 && <p className="cat-empty">No hay contenidos con esos filtros para este perfil.</p>}
       {result && result.total > 0 && (
         <>
           <ul className="cat-grid">
             {result.items.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="cat-card">
                 <Link to={`/catalogo/${c.id}`}>
-                  <Cover url={c.coverUrl} title={c.title} />
+                  <div className="cat-poster">
+                    <Cover url={c.coverUrl} title={c.title} type={c.type} />
+                    <span className="cat-age">{ageLabel(c.ageRating)}</span>
+                  </div>
                   <strong>{c.title}</strong>
                 </Link>
-                <span>{TYPES[c.type]} · {c.releaseYear} · {ageLabel(c.ageRating)}</span>
-                <span className="cat-muted">{c.genres.join(', ')}</span>
+                <span>{TYPES[c.type]} · {c.releaseYear}</span>
+                <span>{c.genres.join(', ')}</span>
               </li>
             ))}
           </ul>
@@ -94,5 +115,31 @@ function Search({ profileId }) {
         </>
       )}
     </main>
+  )
+}
+
+// Banner con el contenido más reciente disponible para el perfil
+function Featured({ content, profileId }) {
+  const series = content.type === 'series'
+  return (
+    <section className="cat-hero" style={{ '--h': hue(content.title) }} aria-label="Destacado">
+      <div className="cat-hero-body">
+        <span className="cat-hero-kicker">Destacado · {TYPES[content.type]}</span>
+        <h1>{content.title}</h1>
+        <div className="cat-meta">
+          <span className="cat-age">{ageLabel(content.ageRating)}</span>
+          <span>{content.releaseYear}</span>
+          <span>·</span>
+          <span>{content.genres.join(', ')}</span>
+        </div>
+        <div className="cat-actions">
+          <Link className="cat-button cat-primary" to={series ? `/catalogo/${content.id}` : playPath(content.id)}>
+            <Icon name="play" /> {series ? 'Ver episodios' : 'Reproducir'}
+          </Link>
+          <MyListButton profileId={profileId} contentId={content.id} />
+          <Link className="cat-button cat-ghost" to={`/catalogo/${content.id}`}>Más información</Link>
+        </div>
+      </div>
+    </section>
   )
 }

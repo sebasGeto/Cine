@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getContinueWatching } from '../api/playback.js'
 import Cover from '../catalogo/Cover.jsx'
-import { episodeLabel, playPath } from './time.js'
+import Icon from '../components/Icon.jsx'
+import { clock, episodeLabel, playPath } from './time.js'
 import './reproduccion.css'
 
 // RF-31: lo que el perfil dejó a medias, del más reciente al más antiguo, con la posición guardada.
@@ -22,18 +23,24 @@ export default function ContinueWatching({ profileId }) {
 
   return (
     <section aria-labelledby="continuar-viendo">
-      <h2 id="continuar-viendo">Continuar viendo</h2>
+      <div className="cat-section-head"><h2 id="continuar-viendo">Continuar viendo</h2></div>
       <ul className="rep-row">
         {items.map((i) => (
           <li key={i.contentId}>
-            <Link to={playPath(i.contentId, i.episodeId)} title="Continuar">
-              <Cover url={i.coverUrl} title={i.title} />
+            <Link to={playPath(i.contentId, i.episodeId)} title="Continuar" className="rep-continue">
+              <div className="rep-thumb">
+                <Cover url={i.coverUrl} title={i.title} type={i.contentType} wide />
+                <span className="rep-play" aria-hidden="true"><Icon name="play" size="2rem" /></span>
+                <div className="rep-bar" aria-label={`${i.progressPercent} % visto`}>
+                  <span style={{ width: `${i.progressPercent}%` }} />
+                </div>
+              </div>
+              <strong>{i.title}</strong>
+              <span className="cat-muted">
+                {i.seasonNumber ? `${episodeLabel(i.seasonNumber, i.episodeNumber)} · ` : ''}
+                {clock(i.positionSec)} / {clock(i.durationSec)}
+              </span>
             </Link>
-            <strong>{i.title}</strong>
-            {i.seasonNumber && <span className="cat-muted">{episodeLabel(i.seasonNumber, i.episodeNumber)}</span>}
-            <div className="rep-bar" aria-label={`${i.progressPercent} % visto`}>
-              <span style={{ width: `${i.progressPercent}%` }} />
-            </div>
           </li>
         ))}
       </ul>

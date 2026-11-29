@@ -50,7 +50,7 @@ function Editor({ id }) {
 
   return (
     <main>
-      <p><Link to="/admin/catalogo">← Administración del catálogo</Link></p>
+      <p><Link className="cat-button cat-ghost" to="/admin/catalogo">← Gestión de catálogo</Link></p>
       <h1>{id ? content?.title ?? 'Contenido' : 'Nuevo contenido'}</h1>
       {content && id && (
         <p className="cat-actions">

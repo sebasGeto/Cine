@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { login, register } from '../api/account.js'
 import { errorMessage } from '../api/catalog.js'
 import { saveSession } from '../catalogo/session.js'
+import Brand from '../components/Brand.jsx'
 import '../catalogo/catalogo.css'
 
 // RF-01. El correo repetido lo rechaza el índice único de PostgreSQL (409 EMAIL_ALREADY_EXISTS);
@@ -36,28 +37,35 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="cat cat-narrow">
-      <h1>CineConecta</h1>
-      <h2>Crear cuenta</h2>
-      <form className="cat-form" onSubmit={submit}>
-        <label>Nombre completo
-          <input name="fullName" autoComplete="name" maxLength={150} required autoFocus />
-        </label>
-        <label>Correo
-          <input name="email" type="email" autoComplete="email" maxLength={254} required />
-        </label>
-        <label>Contraseña
-          <input name="password" type="password" autoComplete="new-password" minLength={8} required />
-        </label>
-        <label>Repetir contraseña
-          <input name="confirm" type="password" autoComplete="new-password" minLength={8} required />
-        </label>
-        {error && <p className="cat-error" role="alert">{error}</p>}
-        <button type="submit" className="cat-primary" disabled={sending}>
-          {sending ? 'Creando…' : 'Crear cuenta'}
-        </button>
-      </form>
-      <p>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
+    <main className="cat auth">
+      <section className="auth-card">
+        <Brand to="/login" />
+        <div>
+          <h1>Crea tu cuenta</h1>
+          <p className="cat-muted">Después eliges un plan y creas los perfiles de tu familia.</p>
+        </div>
+        <form className="cat-form" onSubmit={submit}>
+          <label>Nombre completo
+            <input name="fullName" autoComplete="name" maxLength={150} required autoFocus />
+          </label>
+          <label>Correo
+            <input name="email" type="email" autoComplete="email" maxLength={254} required />
+          </label>
+          <label>Contraseña
+            <input name="password" type="password" autoComplete="new-password" minLength={8} required />
+          </label>
+          <label>Repetir contraseña
+            <input name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+          </label>
+          {error && <p className="cat-error" role="alert">{error}</p>}
+          <button type="submit" className="cat-primary" disabled={sending}>
+            {sending ? 'Creando…' : 'Crear cuenta'}
+          </button>
+        </form>
+        <div className="auth-links">
+          <span>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></span>
+        </div>
+      </section>
     </main>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, listContents, publishContent, retireContent } from '../api/catalog.js'
 import CatalogGate from './CatalogGate.jsx'
+import Icon from '../components/Icon.jsx'
 import Pagination from './Pagination.jsx'
 import { STATUSES, TYPES, ageLabel } from './format.js'
 
@@ -48,9 +49,14 @@ function List() {
 
   return (
     <main>
-      <h1>Administración del catálogo</h1>
-      <p><Link className="cat-button cat-primary" to="/admin/catalogo/nuevo">Nuevo contenido</Link></p>
-      <form key={query} className="cat-filters" onSubmit={submit}>
+      <div className="cat-section-head">
+        <div>
+          <h1>Gestión de catálogo</h1>
+          <p className="cat-muted">Crea contenidos en borrador, publícalos o retíralos. Nada se borra.</p>
+        </div>
+        <Link className="cat-button cat-primary" to="/admin/catalogo/nuevo"><Icon name="plus" /> Nuevo contenido</Link>
+      </div>
+      <form key={query} className="cat-filters cat-filterbar" onSubmit={submit}>
         <label>Título <input name="title" type="search" defaultValue={params.get('title') ?? ''} /></label>
         <label>Tipo
           <select name="type" defaultValue={params.get('type') ?? ''}>
@@ -83,7 +89,7 @@ function List() {
                     <td><Link to={`/admin/catalogo/${c.id}`}>{c.title}</Link></td>
                     <td>{TYPES[c.type]}</td>
                     <td>{c.releaseYear}</td>
-                    <td>{ageLabel(c.ageRating)}</td>
+                    <td><span className="cat-age">{ageLabel(c.ageRating)}</span></td>
                     <td><span className={`cat-status cat-${c.status}`}>{STATUSES[c.status]}</span></td>
                     <td className="cat-actions">
                       {c.status !== 'published' && <button type="button" onClick={() => change(publishContent, c.id)}>Publicar</button>}

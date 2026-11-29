@@ -1,11 +1,15 @@
 import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { logout } from '../api/account.js'
-import { clearSession, currentProfileId, currentProfileName, currentRole, forgetProfile } from './session.js'
+import Brand from '../components/Brand.jsx'
+import Icon from '../components/Icon.jsx'
+import ViewerNav from '../reproduccion/ViewerNav.jsx'
+import { clearSession, currentProfileId, currentRole, forgetProfile } from './session.js'
 import './catalogo.css'
 
-// Protege las páginas: solo se muestran con sesión del rol pedido y, si es cliente, con un perfil
-// elegido. Si falta algo redirige a /login, /admin/login o /perfiles; quien inicia sesión vuelve
-// a la página que intentaba abrir (state.from).
+// Protege las páginas y les da su estructura: encabezado para el cliente y barra lateral para el
+// administrador. Solo se muestran con sesión del rol pedido y, si es cliente, con un perfil elegido.
+// Si falta algo redirige a /login, /admin/login o /perfiles; quien inicia sesión vuelve a la página
+// que intentaba abrir (state.from).
 // needsProfile=false: páginas de la cuenta que no dependen del perfil (perfiles, planes, mi cuenta).
 export default function CatalogGate({ role, needsProfile = true, children }) {
   const location = useLocation()
@@ -30,19 +34,25 @@ export default function CatalogGate({ role, needsProfile = true, children }) {
     navigate('/perfiles')
   }
 
+  if (admin) {
+    return (
+      <div className="cat adm">
+        <aside className="adm-side">
+          <Brand admin to="/admin/catalogo" />
+          <nav aria-label="Administración">
+            <NavLink to="/admin/catalogo"><Icon name="catalog" /> Catálogo</NavLink>
+            <NavLink to="/admin/informes"><Icon name="chart" /> Informes</NavLink>
+          </nav>
+          <button type="button" className="cat-ghost" onClick={signOut}><Icon name="logout" /> Cerrar sesión</button>
+        </aside>
+        <div className="adm-main">{children(null)}</div>
+      </div>
+    )
+  }
+
   return (
     <div className="cat">
-      <div className="cat-session">
-        {admin && (
-          <nav className="cat-admin-nav" aria-label="Administración">
-            <NavLink to="/admin/catalogo">Catálogo</NavLink>
-            <NavLink to="/admin/informes">Informes</NavLink>
-          </nav>
-        )}
-        {!admin && profileId && <span className="cat-muted">Perfil: <strong>{currentProfileName()}</strong></span>}
-        {!admin && profileId && <button type="button" onClick={changeProfile}>Cambiar perfil</button>}
-        <button type="button" onClick={signOut}>Cerrar sesión</button>
-      </div>
+      <ViewerNav onChangeProfile={changeProfile} onSignOut={signOut} />
       {children(profileId)}
     </div>
   )
