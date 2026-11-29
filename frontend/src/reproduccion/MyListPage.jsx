@@ -59,9 +59,9 @@ function MyList({ profileId }) {
                 </p>
                 <div className="cat-actions">
                   {i.available && i.type !== 'series' && (
-                    <Link className="cat-button cat-primary" to={playPath(i.contentId)}>Reproducir</Link>
+                    <Link className="cat-button cat-primary" to={playPath(i.contentId)} state={{ from: '/mi-lista' }}>Reproducir</Link>
                   )}
-                  {i.available && <Link className="cat-button" to={`/catalogo/${i.contentId}`}>Ver detalle</Link>}
+                  {i.available && <Link className="cat-button" to={`/catalogo/${i.contentId}`} state={{ from: '/mi-lista' }}>Ver detalle</Link>}
                   <button type="button" onClick={() => remove(i.contentId)}>Quitar</button>
                 </div>
               </div>

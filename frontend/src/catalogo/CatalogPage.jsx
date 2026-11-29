@@ -59,6 +59,7 @@ function Search({ profileId }) {
   }
 
   const home = !query
+  const from = { from: `/catalogo${query ? `?${query}` : ''}` }
   const featured = home && result?.items[0]
   const title = params.get('q')
     ? `Resultados para “${params.get('q')}”`
@@ -66,7 +67,7 @@ function Search({ profileId }) {
 
   return (
     <main>
-      {featured && <Featured content={featured} profileId={profileId} />}
+      {featured && <Featured content={featured} profileId={profileId} state={from} />}
       {home && <ContinueWatching profileId={profileId} />}
 
       <div className="cat-section-head">
@@ -99,7 +100,7 @@ function Search({ profileId }) {
           <ul className="cat-grid">
             {result.items.map((c) => (
               <li key={c.id} className="cat-card">
-                <Link to={`/catalogo/${c.id}`}>
+                <Link to={`/catalogo/${c.id}`} state={from}>
                   <div className="cat-poster">
                     <Cover url={c.coverUrl} title={c.title} type={c.type} />
                     <span className="cat-age">{ageLabel(c.ageRating)}</span>
@@ -119,7 +120,7 @@ function Search({ profileId }) {
 }
 
 // Banner con el contenido más reciente disponible para el perfil
-function Featured({ content, profileId }) {
+function Featured({ content, profileId, state }) {
   const series = content.type === 'series'
   return (
     <section className="cat-hero" style={{ '--h': hue(content.title) }} aria-label="Destacado">
@@ -133,11 +134,11 @@ function Featured({ content, profileId }) {
           <span>{content.genres.join(', ')}</span>
         </div>
         <div className="cat-actions">
-          <Link className="cat-button cat-primary" to={series ? `/catalogo/${content.id}` : playPath(content.id)}>
+          <Link className="cat-button cat-primary" to={series ? `/catalogo/${content.id}` : playPath(content.id)} state={state}>
             <Icon name="play" /> {series ? 'Ver episodios' : 'Reproducir'}
           </Link>
           <MyListButton profileId={profileId} contentId={content.id} />
-          <Link className="cat-button cat-ghost" to={`/catalogo/${content.id}`}>Más información</Link>
+          <Link className="cat-button cat-ghost" to={`/catalogo/${content.id}`} state={state}>Más información</Link>
         </div>
       </div>
     </section>

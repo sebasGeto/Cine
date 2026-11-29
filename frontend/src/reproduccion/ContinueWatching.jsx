@@ -27,7 +27,7 @@ export default function ContinueWatching({ profileId }) {
       <ul className="rep-row">
         {items.map((i) => (
           <li key={i.contentId}>
-            <Link to={playPath(i.contentId, i.episodeId)} title="Continuar" className="rep-continue">
+            <Link to={playPath(i.contentId, i.episodeId)} state={{ from: '/catalogo' }} title="Continuar" className="rep-continue">
               <div className="rep-thumb">
                 <Cover url={i.coverUrl} title={i.title} type={i.contentType} wide />
                 <span className="rep-play" aria-hidden="true"><Icon name="play" size="2rem" /></span>
